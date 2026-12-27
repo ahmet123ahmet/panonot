@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PanoNot — Kişisel Duvar Not Sistemi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="wall-cork">
+  <!-- GİRİŞ EKRANI (AUTH GATE) -->
+  <section id="auth-screen" class="auth-screen" aria-label="Sistem Girişi">
+    <div class="auth-backdrop"></div>
+    <div class="auth-card-wrapper">
+      <div class="pushpin pushpin-red auth-pin" aria-hidden="true"></div>
+      <div class="auth-card paper-cream">
+        <div class="auth-header">
+          <div class="brand-mark">
+            <span class="brand-icon" aria-hidden="true">📌</span>
+            <div>
+              <h1>PanoNot</h1>
+              <p class="brand-subtitle">Önemli Notlar &amp; Zaman Takip Panosu</p>
+            </div>
+          </div>
+        </div>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="form-group">
+            <label for="login-username">İsim (Kullanıcı Adı)</label>
+            <input
+              type="text"
+              id="login-username"
+              name="username"
+              placeholder="İsminizi girin..."
+              autocomplete="username"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Şifre</label>
+            <div class="password-input-wrap">
+              <input
+                type="password"
+                id="login-password"
+                name="password"
+                placeholder="Şifrenizi girin..."
+                autocomplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                id="toggle-password-btn"
+                class="icon-btn-subtle"
+                title="Şifreyi Göster/Gizle"
+                aria-label="Şifreyi Göster veya Gizle"
+              >
+                👁️
+              </button>
+            </div>
+          </div>
+
+          <div id="login-error" class="form-error hidden" role="alert">
+            İsim veya şifre hatalı. Lütfen tekrar deneyin.
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">
+            <span>Panoyu Aç</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANA UYGULAMA -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- ÜST KONTROL ÇUBUĞU -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-brand">
+          <span class="topbar-pin" aria-hidden="true">📌</span>
+          <div>
+            <h1 class="topbar-title">PanoNot</h1>
+            <span class="topbar-user" id="welcome-user">Hoş geldin</span>
+            <span class="sync-badge" id="sync-status" title="Bulut Durumu">☁️ Bağlanıyor...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-stats" id="stats-strip" aria-label="Not Özeti">
+        <div class="stat-pill">
+          <span class="stat-label">Toplam</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-pill stat-pill-warn">
+          <span class="stat-label">Yaklaşan</span>
+          <strong id="stat-soon">0</strong>
+        </div>
+        <div class="stat-pill stat-pill-danger">
+          <span class="stat-label">Geciken</span>
+          <strong id="stat-overdue">0</strong>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="new-note-btn" class="btn btn-primary">
+          <span>+ Yeni Not Sabitle</span>
+        </button>
+        <button
+          type="button"
+          id="settings-btn"
+          class="btn btn-secondary"
+          title="Pano ve Hesap Ayarları"
+        >
+          ⚙️ Ayarlar
+        </button>
+        <button
+          type="button"
+          id="logout-btn"
+          class="btn btn-ghost"
+          title="Panoyu Kilitle ve Çıkış Yap"
+        >
+          🔒 Çıkış
+        </button>
+      </div>
+    </header>
+
+    <!-- FİLTRE VE ARAMA ÇUBUĞU -->
+    <section class="toolbar" aria-label="Filtreleme ve Arama">
+      <div class="search-box">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          id="search-input"
+          placeholder="Notlarda ara (başlık, içerik, etiket)..."
+          aria-label="Notlarda ara"
+        />
+      </div>
+
+      <div class="filter-group" role="tablist" aria-label="Not Filtreleri">
+        <button type="button" class="filter-chip active" data-filter="all">Tümü</button>
+        <button type="button" class="filter-chip" data-filter="important">⭐ Önemli</button>
+        <button type="button" class="filter-chip" data-filter="upcoming">⏳ Süreli</button>
+        <button type="button" class="filter-chip" data-filter="overdue">🚨 Geciken</button>
+        <button type="button" class="filter-chip" data-filter="done">✅ Tamamlanan</button>
+      </div>
+
+      <div class="sort-box">
+        <label for="sort-select">Sırala:</label>
+        <select id="sort-select" aria-label="Sıralama ölçütü">
+          <option value="custom">Pano Düzeni (Sürükle-Bırak)</option>
+          <option value="deadline-asc">Bitiş Tarihi (En Yakın)</option>
+          <option value="newest">En Yeni Eklenen</option>
+          <option value="important">Önem Derecesi</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- DUVAR / MANTAR PANO ALANI -->
+    <main class="wall-frame">
+      <div class="wall-surface" id="wall-surface">
+        <div id="notes-board" class="notes-board" aria-live="polite">
+          <!-- Not kartları JS ile buraya sabitlenecek -->
+        </div>
+
+        <div id="empty-state" class="empty-state hidden">
+          <div class="empty-paper paper-cream">
+            <div class="pushpin pushpin-blue" aria-hidden="true"></div>
+            <h3>Duvarınız şu an boş</h3>
+            <p>İlk önemli notunuzu kağıda yazıp panoya sabitlemek için yukarıdaki <strong>"+ Yeni Not Sabitle"</strong> butonuna tıklayın.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- NOT EKLEME / DÜZENLEME MODALI -->
+  <div id="note-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="note-modal-title">
+    <div class="modal-card paper-cream">
+      <div class="pushpin pushpin-gold modal-pin" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="note-modal-title">Yeni Not Sabitle</h2>
+        <button type="button" id="close-note-modal" class="modal-close" aria-label="Kapat">✕</button>
+      </div>
+
+      <form id="note-form" class="modal-form">
+        <input type="hidden" id="note-id" />
+
+        <div class="form-group">
+          <label for="note-title">Not Başlığı *</label>
+          <input
+            type="text"
+            id="note-title"
+            placeholder="Örn: Q1 Bütçe Sunumu Hazırlığı"
+            maxlength="100"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="note-content">Not İçeriği *</label>
+          <textarea
+            id="note-content"
+            rows="5"
+            placeholder="Kağıda yazılacak detayları buraya ekleyin..."
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="note-deadline">Bitiş Tarihi (İsteğe Bağlı)</label>
+            <input type="date" id="note-deadline" />
+          </div>
+
+          <div class="form-group">
+            <label for="note-category">Etiket / Kategori</label>
+            <select id="note-category">
+              <option value="İş">💼 İş</option>
+              <option value="Önemli">🔥 Önemli</option>
+              <option value="Proje">📁 Proje</option>
+              <option value="Kişisel">🏠 Kişisel</option>
+              <option value="Fikir">💡 Fikir</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Kağıt Rengi</label>
+            <div class="color-picker" id="paper-color-picker" role="radiogroup" aria-label="Kağıt Rengi">
+              <button type="button" class="color-swatch paper-cream active" data-paper="cream" title="Krem Kağıt"></button>
+              <button type="button" class="color-swatch paper-yellow" data-paper="yellow" title="Sarı Not"></button>
+              <button type="button" class="color-swatch paper-blue" data-paper="blue" title="Açık Mavi"></button>
+              <button type="button" class="color-swatch paper-rose" data-paper="rose" title="Gül Kurusu"></button>
+              <button type="button" class="color-swatch paper-sage" data-paper="sage" title="Adaçayı Yeşili"></button>
+              <button type="button" class="color-swatch paper-kraft" data-paper="kraft" title="Kraft Kağıt"></button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Raptiye Rengi</label>
+            <div class="pin-picker" id="pin-color-picker" role="radiogroup" aria-label="Raptiye Rengi">
+              <button type="button" class="pin-swatch pin-red active" data-pin="red" title="Kırmızı Raptiye"></button>
+              <button type="button" class="pin-swatch pin-gold" data-pin="gold" title="Altın Raptiye"></button>
+              <button type="button" class="pin-swatch pin-blue" data-pin="blue" title="Mavi Raptiye"></button>
+              <button type="button" class="pin-swatch pin-emerald" data-pin="emerald" title="Yeşil Raptiye"></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-checkbox">
+          <input type="checkbox" id="note-important" />
+          <label for="note-important">⭐ Çok Önemli olarak işaretle (Vurgulu kenarlık)</label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancel-note-btn" class="btn btn-ghost">İptal</button>
+          <button type="submit" class="btn btn-primary" id="save-note-btn">Duvara Sabitle</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AYARLAR MODALI -->
+  <div id="settings-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+    <div class="modal-card paper-cream">
+      <div class="pushpin pushpin-blue modal-pin" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="settings-modal-title">Pano &amp; Hesap Ayarları</h2>
+        <button type="button" id="close-settings-modal" class="modal-close" aria-label="Kapat">✕</button>
+      </div>
+
+      <form id="settings-form" class="modal-form">
+        <div class="settings-section">
+          <h3>Duvar Dokusu</h3>
+          <div class="wall-theme-options" id="wall-theme-picker">
+            <button type="button" class="theme-option active" data-wall="cork">🪵 Mantar Pano</button>
+            <button type="button" class="theme-option" data-wall="linen">🧵 Keten Pano</button>
+            <button type="button" class="theme-option" data-wall="slate">🧱 Koyu Atölye Duvarı</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Giriş Bilgilerini Güncelle</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="settings-username">Yeni İsim (Kullanıcı Adı)</label>
+              <input type="text" id="settings-username" required />
+            </div>
+            <div class="form-group">
+              <label for="settings-password">Yeni Şifre</label>
+              <input type="password" id="settings-password" placeholder="En az 4 karakter" minlength="4" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3>Veri Yedekleme</h3>
+          <div class="backup-actions">
+            <button type="button" id="export-btn" class="btn btn-secondary btn-sm">⬇️ Notları İndir (JSON)</button>
+            <label class="btn btn-secondary btn-sm import-label">
+              ⬆️ Yedekten Yükle
+              <input type="file" id="import-input" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div id="settings-feedback" class="form-success hidden">Ayarlar kaydedildi!</div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancel-settings-btn" class="btn btn-ghost">Kapat</button>
+          <button type="submit" class="btn btn-primary">Değişiklikleri Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Compat - sunucusuz doğrudan çalışır) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
