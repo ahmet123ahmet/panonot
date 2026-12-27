@@ -47,6 +47,7 @@
 
   const CATEGORY_ICONS = {
     'İş': '💼',
+    'Eğitim': '🎓',
     'Önemli': '🔥',
     'Proje': '📁',
     'Kişisel': '🏠',
@@ -466,6 +467,8 @@
 
       const diff = getDaysRemaining(note.deadline);
       switch (currentFilter) {
+        case 'Eğitim':
+          return note.category === 'Eğitim';
         case 'important':
           return note.important && !note.done;
         case 'upcoming':
